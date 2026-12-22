@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pinch Sweep · Countercurrent heat exchanger profiles</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#132d46;--muted:#50647a;--line:#d5dfe8;--hot:#c44520;--cold:#1464c1;--deep:#143453;--ok:#00715c}
+body{margin:0;background:#f4f7fa;color:var(--ink);font:16px/1.48 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main,header,footer{width:min(1190px,94%);margin:auto}
+header,nav,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{padding:22px 0 19px}
+.brand{display:flex;align-items:center;gap:11px;font-size:25px;font-weight:740;letter-spacing:-.9px}
+nav{gap:8px}
+button,.btn,select,textarea,input{font:inherit;background:white;border:1px solid #aabed0;border-radius:6px;color:var(--ink);padding:9px 13px;max-width:100%}
+button,.btn{font-weight:630;font-size:14px;cursor:pointer;text-decoration:none}
+button:hover,.btn:hover{background:#e4edf6}button:disabled{opacity:.55;cursor:default}
+.primary{background:#154fa1;color:white;border-color:#154fa1}.primary:hover{background:#123f7e}
+a{color:#1559a8}:focus-visible{outline:3px solid #d59914;outline-offset:3px}
+h1,h2,p{margin:0}h1{font-size:clamp(22px,2.4vw,31px);letter-spacing:-.85px;line-height:1.2}h2{font-size:19px;letter-spacing:-.4px}
+#settings{display:flex;align-items:end;gap:15px;flex-wrap:wrap;margin-bottom:18px}
+#settings>div{margin-right:auto}
+#origin{margin-top:6px;color:var(--muted);font-size:14px}
+label{font-size:14px;font-weight:600}label input{display:block;width:149px;margin-top:4px}
+#mainView{border:1px solid var(--line);border-radius:13px;display:grid;grid-template-columns:minmax(0,1fr) 313px;overflow:hidden;background:white}
+.plot{padding:23px 25px;min-width:0}
+#chart{width:100%;display:block;margin-top:14px;cursor:crosshair;touch-action:pan-y}
+#legend{font-size:14px;display:flex;gap:18px;flex-wrap:wrap}
+.hot{color:var(--hot)}.cold{color:var(--cold)}
+#legend b::before{content:"";display:inline-block;width:19px;height:3px;vertical-align:middle;margin-right:7px;background:currentColor}
+#mode{font-size:14px;font-weight:600;padding:7px}
+#sample{display:flex;flex-wrap:wrap;gap:5px 22px;background:#f1f5fa;border-radius:7px;align-items:center;padding:10px 14px;font-size:15px}
+#sample button{margin-left:auto;padding:4px 9px}
+aside{background:#133453;color:white;padding:26px 24px}
+aside h2{color:#ffd4b2;font-size:21px}
+aside p{font-size:15px;color:#e1eaf3;max-width:50ch}
+#big{font-size:clamp(32px,4vw,49px);line-height:1.16;font-weight:650;letter-spacing:-1.6px;margin-top:18px;overflow-wrap:anywhere}
+#where{color:#b5d4f3;margin:4px 0 22px}
+#ends{padding-bottom:17px}
+.band{border-top:1px solid #42617f;padding:13px 0 0;margin-bottom:15px;font-size:15px}
+.band b{font-weight:600;color:#bdd9f5}
+.band div{max-height:96px;overflow:auto}
+details,.box{background:white;border:1px solid var(--line);border-radius:10px;margin-top:15px;padding:17px 23px}
+summary{cursor:pointer;font-size:17px;font-weight:630}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:15px;margin:11px 0}
+th,td{border-bottom:1px solid #dee6ed;padding:9px 11px}th{font-size:13px;color:var(--muted);font-weight:620}
+td:first-child,th:first-child{text-align:left}
+td button{border:none;text-decoration:underline;background:none;color:#144f94;padding:2px 5px}
+tr.active{background:#eaf2fb}
+.bad{color:#a43210;font-weight:650}
+details p,.box p,footer,dialog p{font-size:14px;color:var(--muted);margin-top:10px;max-width:90ch}
+footer{max-width:1190px;padding:5px 0 30px}
+#warning{margin:10px 0;font-weight:600;color:#9d3813}
+#balance{border-left:5px solid #c44520;margin-bottom:15px}
+dialog{width:min(670px,95%);padding:23px;border:none;border-radius:12px;color:var(--ink)}
+dialog::backdrop{background:#11283e94}
+textarea{width:100%;font:15px/1.5 Consolas,monospace;white-space:pre;resize:vertical;margin:8px 0}
+#mini{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:12px 0}
+#result{font-weight:600}
+[hidden]{display:none!important}
+@media(max-width:960px){#mainView{grid-template-columns:1fr}#settings>div{width:100%}aside{display:grid;grid-template-columns:1fr 1fr;gap:5px 16px}#ends{align-self:center}.plot{padding:18px}aside p{font-size:14px}}
+@media(max-width:560px){header{padding:15px 0}nav{gap:5px}button,.btn{font-size:13px;padding:8px}#settings{gap:9px}#settings label{flex:1;min-width:95px;font-size:13px}label input{width:100%;padding:8px}aside{display:block;padding:20px}.plot,details,.box{padding:13px}#sample{gap:4px 11px}#legend{gap:9px}#big{margin-top:9px}#where{margin-bottom:12px}.band{margin-bottom:9px}#mini label{width:100%}#sample button{margin-left:0}}
+@media print{body{background:white;print-color-adjust:exact}header{padding:8px 0}button,nav,.btn,footer,details:not([open]){display:none!important}aside{background:white;color:var(--ink);padding:15px}aside p,aside h2,#where,.band b{color:var(--ink)}.band div,.scroll{overflow:visible;max-height:none}tr,#mainView{break-inside:avoid}th,td{padding:5px}td button{display:inline!important;color:var(--ink)}}
+</style></head>
+<body>
+<header><div class="brand"><svg width="46" height="36" viewBox="0 0 46 36" fill="none" stroke-linejoin="round" stroke-width="3.7" aria-hidden="true"><path d="M1 6h10l23 23h10m-7-7 7 7-7 6" stroke="#1565c2"/><path d="M45 6H34L11 29H2m7-7-7 7 7 6" stroke="#c44520"/></svg>Pinch Sweep</div>
+<nav><button id="open" class="primary">Import profile</button><a id="csv" class="btn" download="pinch-points.csv">CSV</a><a id="json" class="btn" download="pinch-report.json">JSON</a><button id="print">Print</button></nav></header>
+<main>
+<form id="settings"><div><h1>Countercurrent heat exchanger</h1><p id="origin"></p></div>
+<label>Solved duty (kW)<input id="duty" inputmode="decimal" value="1000" required></label>
+<label>Target ΔT (K)<input id="target" inputmode="decimal" value="10" required></label>
+<button>Apply</button></form>
+<p id="warning" role="alert"></p>
+<section id="balance" class="box" hidden><h2>Duty mismatch</h2><p id="residual"></p><p>Check units, stream boundaries and the last point on each side. No temperature comparison was made.</p></section>
+<div id="mainView">
+<section class="plot">
+<div class="row"><div id="legend"><b class="hot">Hot stream</b><b class="cold">Cold stream</b></div><select id="mode" aria-label="Chart view"><option value="temperature">Temperature (°C)</option><option value="gap">Approach (K)</option></select></div>
+<svg id="chart" role="img" aria-label="Countercurrent temperature profiles"></svg>
+<div id="sample"><b id="q"></b><span id="th" class="hot"></span><span id="tc" class="cold"></span><b id="gap"></b><button id="worst">Go to minimum</button></div>
+</section>
+<aside aria-live="polite"><div><h2 id="verdict"></h2><div id="big"></div><p id="where"></p></div>
+<p id="ends"></p>
+<div class="band"><b id="limitLabel"></b><div id="below"></div></div>
+<div class="band"><b>Cold hotter than hot</b><div id="cross"></div></div>
+</aside></div>
+<details id="grid" open><summary>Aligned profile and source rows</summary>
+<div class="scroll" tabindex="0" role="region" aria-label="Merged profile"><table><thead><tr><th>Q (kW)</th><th>Hot (°C)</th><th>Cold (°C)</th><th>ΔT (K)</th><th>Hot rows</th><th>Cold rows</th><th>Check</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p>Choose a duty to inspect that point. Q starts at the cold inlet. Two row numbers indicate interpolation. Amber shading marks a gap below target. Red marks a temperature cross. Values shown are rounded.</p></details>
+<details id="quick"><summary>Only have duty totals? Check the endpoints</summary>
+<p>Try the original precooler figures from <a href="https://github.com/equinor/neqsim/pull/6223">NeqSim #6223</a>. These three values cannot establish a temperature profile.</p>
+<form id="mini">
+<label>Solved (kW)<input value="4688.530" id="solved" required></label>
+<label>Hot (kW)<input value="4372.829" id="hot" required></label>
+<label>Cold (kW)<input value="7116.719" id="cold" required></label>
+<button>Check totals</button></form><p id="result" role="status"></p></details>
+<footer><span>Piecewise-linear screening only. Verify mesh resolution and physical assumptions separately.</span><a href="https://github.com/4onv/pinch-sweep">Method &amp; CLI</a></footer>
+</main>
+<dialog id="editor" aria-labelledby="title"><div class="row"><h2 id="title">Import a T–Q profile</h2><button id="cancel">Cancel</button></div>
+<p>Paste unquoted CSV or spreadsheet rows. For each side start at its own inlet with zero duty. Increase cumulative heat released or absorbed in kW. Use °C for both streams. Files stay on this device.</p>
+<p class="row"><button id="demo">Synthetic cross</button><button id="flat">Synthetic plateau</button><button id="browse">Open CSV / TSV</button><input hidden id="file" type="file" accept=".csv,.tsv,.txt"></p>
+<textarea id="raw" aria-label="Profile table" rows="10" spellcheck="false"></textarea>
+<div class="row"><label>Solved duty (kW)<input id="newDuty" inputmode="decimal"></label><button id="run" class="primary">Check profile</button></div>
+<p class="bad" id="error" role="alert"></p></dialog>
+<script type="text/plain" id="one">side,q_kw,t_c
+hot,0,170
+hot,400,95
+hot,750,90
+hot,1000,65
+cold,0,25
+cold,200,80
+cold,600,105
+cold,1000,145</script>
+<script type="text/plain" id="two">side,q_kw,t_c
+hot,0,165
+hot,120,120
+hot,450,120
+hot,600,80
+cold,0,20
+cold,250,75
+cold,400,90
+cold,600,135</script>
+<script src="pinch.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const sample=id=>$(id).textContent.trim();
+const fmt=n=>n!==0&&Math.abs(n)<0.0005?n.toExponential(2):n.toLocaleString('en-US',{maximumFractionDigits:3});
+const residual=b=>'Hot minus solved = '+fmt(b.hotErrorKW)+' kW. Cold minus solved = '+fmt(b.coldErrorKW)+' kW.';
+let report,raw,selected,nearest;
+function draw(){
+  const p=report.profile;
+  if(!p)return;
+  const chart=$('chart'),gap=$('mode').value==='gap',rows=p.rows;
+  const w=Math.max(255,chart.clientWidth),h=w<500?258:305;
+  const total=report.balance.solvedKW,left=56,right=w-21;
+  const vals=gap?[0,report.targetK,...rows.map(r=>r.gapK)]:rows.flatMap(r=>[r.hotC,r.coldC]);
+  const lo=Math.min(...vals),hi=Math.max(...vals),span=hi-lo||1;
+  const x=q=>left+(right-left)*q/total,y=v=>h-44-(v-lo)*(h-67)/span;
+  const compact=v=>Math.abs(v)>=10000?v.toExponential(1):Number(v.toPrecision(4)).toLocaleString('en-US',{maximumSignificantDigits:4});
+  chart.replaceChildren();chart.setAttribute('viewBox','0 0 '+w+' '+h);
+  chart.setAttribute('aria-label',(gap?'Temperature approach':'Stream temperatures')+' versus duty. Minimum gap '+fmt(p.minGapK)+' K at '+fmt(p.atKW)+' kW.');
+  function add(tag,props,text){
+    const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const [k,v] of Object.entries(props))el.setAttribute(k,v);
+    if(text!=null)el.textContent=text;
+    chart.append(el);return el;
+  }
+  const line=(x1,y1,x2,y2,stroke,dash='')=>add('line',{x1,y1,x2,y2,stroke,'stroke-dasharray':dash});
+  const label=(a,b,text,anchor='middle')=>add('text',{x:a,y:b,fill:'#51647b','font-size':12,'text-anchor':anchor},text);
+  for(const [intervals,fill] of [[p.below,'#fff0cc'],[p.crosses,'#ffded6']]){
+    for(const interval of intervals)add('rect',{x:x(interval.fromKW),y:12,width:Math.max(0,x(interval.toKW)-x(interval.fromKW)),height:h-49,fill});
+  }
+  for(let i=0;i<=5;i++){
+    const value=lo+i*span/5;
+    line(left,y(value),right,y(value),'#ccd6df','3 3');label(left-7,y(value)+4,compact(value),'end');
+  }
+  const ticks=w<500?2:5;
+  for(let i=0;i<=ticks;i++)label(x(total*i/ticks),h-22,compact(total*i/ticks));
+  label((left+right)/2,h-3,'Heat duty (kW)');
+  $('legend').hidden=gap;
+  if(gap){
+    line(left,y(report.targetK),right,y(report.targetK),'#896000','6 3');
+    line(left,y(0),right,y(0),'#b83218');
+    label(right,y(report.targetK)-5,'Target','end');
+  }
+  const point=rows[selected];
+  line(x(point.qKW),10,x(point.qKW),h-36,'#274057','5 3');
+  for(const [key,color] of gap?[['gapK','#143453']]:[['hotC','#c44520'],['coldC','#1464c1']]){
+    add('polyline',{points:rows.map(r=>x(r.qKW)+','+y(r[key])).join(' '),fill:'none',stroke:color,'stroke-width':3,'stroke-linejoin':'round'});
+    rows.forEach((r,i)=>{
+      if(rows.length<45||i===selected)add('circle',{cx:x(r.qKW),cy:y(r[key]),r:i===selected?6:4,stroke:'white','stroke-width':1.5,fill:color});
+    });
+  }
+  nearest=client=>rows.reduce((idx,r,i)=>Math.abs(x(r.qKW)-client)<Math.abs(x(rows[idx].qKW)-client)?i:idx,0);
+}
+function inspect(i){
+  selected=i;
+  const r=report.profile.rows[i];
+  $('q').textContent=fmt(r.qKW)+' kW';
+  $('th').textContent=fmt(r.hotC)+' °C';$('tc').textContent=fmt(r.coldC)+' °C';
+  $('gap').textContent='ΔT '+fmt(r.gapK)+' K';
+  Array.from($('rows').rows).forEach((row,j)=>row.classList.toggle('active',i===j));
+  draw();
+}
+function clear(){
+  for(const id of ['csv','json']){
+    const a=$(id);if(a.href)URL.revokeObjectURL(a.href);
+    a.removeAttribute('href');a.hidden=true;
+  }
+  $('print').disabled=true;
+}
+function save(id,content,type){
+  const a=$(id);a.href=URL.createObjectURL(new Blob([content],{type}));a.hidden=false;
+}
+function minimum(){inspect(report.profile.rows.findIndex(x=>x.qKW===report.profile.atKW))}
+function run(data,duty){
+  const next=PinchSweep.audit(data,duty,$('target').value);
+  raw=data;report=next;
+  const p=report.profile;
+  clear();$('warning').textContent='';$('duty').value=duty;
+  const norm=data.trim().replaceAll('\r','').replaceAll('\t',',');
+  const source=norm===sample('one')?'Synthetic cross':norm===sample('two')?'Synthetic plateau':'Imported profile';
+  $('origin').textContent=source+' · '+(p?'Both duties match '+fmt(report.balance.solvedKW)+' kW':'Check duty endpoints');
+  $('balance').hidden=!!p;$('mainView').hidden=$('grid').hidden=!p;
+  save('json',JSON.stringify({source,input:data,...report},null,2),'application/json');
+  $('print').disabled=false;
+  if(!p){$('residual').textContent=residual(report.balance);return}
+  save('csv',PinchSweep.csv(report),'text/csv');
+  $('verdict').textContent={'cross':'Temperature cross','below-target':'Below target','pass':'Target met'}[report.status];
+  $('verdict').style.color=report.status==='pass'?'#9ce7d8':'#ffd4b2';
+  $('big').textContent=fmt(p.minGapK)+' K';
+  $('where').textContent='Minimum gap at '+fmt(p.atKW)+' kW';
+  const ends=[p.rows[0],p.rows.at(-1)];
+  $('ends').textContent='End gaps are '+ends.map(x=>fmt(x.gapK)+' K').join(' and ')+'. '+(p.endsPass?
+    report.status==='pass'?'All aligned points meet the target.':'Both ends meet the target. The interior does not.':'At least one end misses the target.');
+  $('limitLabel').textContent='Below '+fmt(report.targetK)+' K';
+  for(const [key,items] of [['below',p.below],['cross',p.crosses]]){
+    const dest=$(key);dest.textContent=items.length?'':'None';
+    for(const r of items){
+      const el=document.createElement('p');el.textContent=fmt(r.fromKW)+' – '+fmt(r.toKW)+' kW';dest.append(el);
+    }
+  }
+  $('rows').replaceChildren();
+  p.rows.forEach((r,i)=>{
+    const row=$('rows').insertRow(),btn=document.createElement('button');
+    btn.textContent=fmt(r.qKW);btn.onclick=()=>inspect(i);row.insertCell().append(btn);
+    for(const val of [fmt(r.hotC),fmt(r.coldC),fmt(r.gapK),r.hotRows.join(' / '),r.coldRows.join(' / '),r.crossed?'Cross':r.below?'Below':'Pass'])
+      row.insertCell().textContent=val;
+    if(r.below)row.lastElementChild.className='bad';
+  });
+  minimum();
+}
+$('chart').onclick=e=>inspect(nearest(e.clientX-$('chart').getBoundingClientRect().left));
+$('worst').onclick=minimum;$('mode').onchange=draw;
+$('settings').oninput=()=>{clear();$('warning').textContent='Apply changes to refresh the previous report.'};
+$('settings').onsubmit=e=>{e.preventDefault();try{run(raw,$('duty').value)}catch(err){clear();$('warning').textContent=err.message+' Showing previous report.'}};
+$('open').onclick=()=>{
+  $('raw').value=raw;$('newDuty').value=$('duty').value;$('error').textContent='';$('editor').showModal();
+};
+$('cancel').onclick=()=>$('editor').close();
+for(const [id,key,q] of [['demo','one',1000],['flat','two',600]])$(id).onclick=()=>{
+  $('raw').value=sample(key);$('newDuty').value=q;$('error').textContent='';
+};
+$('browse').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+  const file=$('file').files[0];if(!file)return;
+  const before=$('raw').value;$('run').disabled=$('browse').disabled=true;
+  try{
+    if(file.size>150000)throw Error('Use a table up to 150 kB.');
+    const data=await file.text();
+    if($('editor').open&&before===$('raw').value){$('raw').value=data;$('error').textContent=''}
+  }catch(e){$('error').textContent=e.message}
+  finally{$('file').value='';$('run').disabled=$('browse').disabled=false}
+};
+$('run').onclick=()=>{
+  try{run($('raw').value,$('newDuty').value);$('editor').close()}
+  catch(err){$('error').textContent=err.message}
+};
+$('mini').oninput=()=>$('result').textContent='';
+$('mini').onsubmit=e=>{
+  e.preventDefault();
+  try{
+    const b=PinchSweep.duties($('solved').value,$('hot').value,$('cold').value);
+    $('result').textContent=(b.match?'Duties agree. ':'Mismatch. ')+residual(b);
+  }catch(err){$('result').textContent=err.message}
+};
+$('print').onclick=()=>window.print();
+run(sample('one'),'1000');
+new ResizeObserver(draw).observe($('chart'));
+</script></body></html>

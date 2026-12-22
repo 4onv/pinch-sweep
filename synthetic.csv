@@ -1,0 +1,9 @@
+side,q_kw,t_c
+hot,0,170
+hot,400,95
+hot,750,90
+hot,1000,65
+cold,0,25
+cold,200,80
+cold,600,105
+cold,1000,145
