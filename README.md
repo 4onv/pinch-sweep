@@ -13,6 +13,16 @@
 
 The [synthetic cross](synthetic.csv) starts with end gaps of 40 K and 25 K. The minimum is −10 K at 600 kW. The cold temperature exceeds the hot temperature between approximately 392.593 and 714.286 kW. In **Import profile**, try **Synthetic plateau** instead. It has a 12 K minimum. Set the target to 13 K to see a shortfall without a temperature cross.
 
+## Compare sampling grids
+
+Open **Compare sampling grids → Compare with endpoints only** on the synthetic example. The endpoints alone predict a minimum of 25 K at 1,000 kW. Adding the interior samples changes it by −35 K and moves it by −400 kW, revealing a cross. Reproduce with Node.js 22 or newer.
+
+    node pinch.js --compare coarse.csv synthetic.csv 1000 10
+
+For two exports, load the first, **Pin current profile**, then import the second. Reference points remain fixed until replaced or cleared. Both are checked against the same solved duty and target on every run. A mismatch on either side suppresses deltas. Use matching stream conditions. The tool cannot verify the runs represent the same unit or prove grid convergence.
+
+CLI syntax is `--compare REFERENCE CURRENT DUTY_KW [MIN_K]`. Exit 1 if either audit flags a problem, 2 for invalid input, otherwise 0. JSON includes both audits and current minus reference changes in minimum gap and its first location. Browser JSON stores the reference under comparison alongside the current report. CSV remains current-only.
+
 ## Bring a profile
 
 Paste unquoted CSV or tab-separated rows including this header. The example below is synthetic.

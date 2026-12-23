@@ -111,3 +111,36 @@ test('CLI separates numerical findings, mismatches and usage errors',()=>{
   assert.equal(run('--duties','4688.530','4372.829','7116.719').status,1);
   assert.equal(run('synthetic.csv','-1').status,2);
 });
+
+test('endpoint-only sampling misses a cross and shifts the first minimum',()=>{
+  const base=read('coarse.csv');
+  assert.equal(app.endpoints(cross.replaceAll(',','\t')),base);
+  const r=app.compare(base,cross,1000);
+  assert.equal(r.reference.status,'pass');
+  assert.equal(r.current.status,'cross');
+  assert.deepEqual(r.change,{minGapK:-35,atKW:-400,statusChanged:true,newCross:true});
+  assert.equal(app.compare(cross,base,1000).change.newCross,false);
+  assert.equal(app.compare(base,base,1000,26).reference.status,'below-target');
+});
+test('unbalanced profiles retain diagnostics without comparison in either direction',()=>{
+  for(const pair of [[plateau,cross],[cross,plateau]]){
+    const r=app.compare(...pair,1000);
+    assert.equal(r.comparable,false);
+    assert.equal(r.change,null);
+    assert.notEqual(r.reference.balance.match,r.current.balance.match);
+  }
+});
+test('comparison uses exact minima before display rounding',()=>{
+  const a=data([[0,100],[3,99]],[[0,0],[1,50],[3,50]]);
+  const b=a.replace('hot,0,100','hot,0,100.000001');
+  close(app.compare(a,b,3).change.minGapK,1e-6/3);
+});
+test('compare CLI returns machine-readable audits and distinguishes invalid arguments',()=>{
+  const run=(...args)=>spawnSync(process.execPath,['pinch.js','--compare',...args],{encoding:'utf8'});
+  const r=run('coarse.csv','synthetic.csv','1000');
+  assert.equal(r.status,1);
+  assert.equal(JSON.parse(r.stdout).change.newCross,true);
+  assert.equal(run('coarse.csv','coarse.csv','1000','25').status,0);
+  assert.equal(run('coarse.csv','synthetic.csv').status,2);
+  assert.equal(run('coarse.csv','synthetic.csv','1000','--csv').status,2);
+});

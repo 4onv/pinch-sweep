@@ -77,13 +77,13 @@ const PinchSweep = (() => {
     }
     return result;
   }
-  function audit(raw,solved,minimum='10'){
+  function analyze(raw,solved,minimum='10'){
     const duty=positive(solved,'Solved duty'),target=fixed(minimum,'Minimum approach');
     if(target<0n)throw Error('Minimum approach must be nonnegative.');
     const {hot,cold}=parse(raw);
     const balance=closure(duty,hot.at(-1).q,cold.at(-1).q);
     const base={schemaVersion:1,balance,targetK:display(target)};
-    if(!balance.match)return {...base,status:'duty-mismatch',profile:null};
+    if(!balance.match)return {report:{...base,status:'duty-mismatch',profile:null}};
     // Q runs from the cold inlet to the cold outlet. Never rescale either curve.
     const reversed=hot.slice().reverse().map(p=>({...p,q:duty-p.q}));
     const grid=[...new Set([...cold,...reversed].map(p=>p.q))].sort((a,b)=>a<b?-1:a>b?1:0);
@@ -97,10 +97,29 @@ const PinchSweep = (() => {
       qKW:display(q),hotC:display(a.n,a.d),coldC:display(b.n,b.d),gapK:display(n,d),
       below:n<target*d,crossed:n<0n,hotRows:a.rows,coldRows:b.rows
     }));
-    return {...base,status:worst.n<0n?'cross':worst.n<target*worst.d?'below-target':'pass',
+    return {worst,report:{...base,status:worst.n<0n?'cross':worst.n<target*worst.d?'below-target':'pass',
       profile:{minGapK:display(worst.n,worst.d),atKW:display(worst.q),
         endsPass:!rows[0].below&&!rows.at(-1).below,below:windows(points,target),
-        crosses:windows(points,0n),rows}};
+        crosses:windows(points,0n),rows}}};
+  }
+  function audit(raw,solved,minimum){
+    return analyze(raw,solved,minimum).report;
+  }
+  function endpoints(raw){
+    const {hot,cold}=parse(raw),lines=raw.split(/\r?\n/);
+    return [header,...[hot[0],hot.at(-1),cold[0],cold.at(-1)].map(p=>lines[p.row-1].replaceAll('\t',','))].join('\n');
+  }
+  function compare(reference,current,solved,minimum){
+    const a=analyze(reference,solved,minimum),b=analyze(current,solved,minimum);
+    const base={schemaVersion:1,reference:a.report,current:b.report};
+    if(!a.worst||!b.worst)return {...base,comparable:false,change:null};
+    // Subtract before display rounding, even for near-coincident pinch points.
+    const u=a.worst,v=b.worst;
+    return {...base,comparable:true,change:{
+      minGapK:display(v.n*u.d-u.n*v.d,v.d*u.d),atKW:display(v.q-u.q),
+      statusChanged:a.report.status!==b.report.status,
+      newCross:a.report.status!=='cross'&&b.report.status==='cross'
+    }};
   }
   function csv(result){
     if(!result.profile)throw Error('Resolve the duty mismatch before exporting a profile.');
@@ -109,15 +128,25 @@ const PinchSweep = (() => {
       r.crossed,'L'+r.hotRows.join(' L'),'L'+r.coldRows.join(' L')].join(','));
     return lines.join('\r\n')+'\r\n';
   }
-  return {audit,duties,csv,header};
+  return {audit,duties,csv,header,compare,endpoints};
 })();
 if(typeof module!=='undefined'&&module.exports){
   module.exports=PinchSweep;
   if(require.main===module){
     try{
       const fs=require('node:fs'),args=process.argv.slice(2);
-      const usage='Usage: node pinch.js FILE DUTY_KW [MIN_K] [--csv] or node pinch.js --duties SOLVED HOT COLD';
-      if(args[0]==='--duties'){
+      const usage='Usage: node pinch.js FILE DUTY_KW [MIN_K] [--csv] or node pinch.js --duties SOLVED HOT COLD or node pinch.js --compare REFERENCE CURRENT DUTY_KW [MIN_K]';
+      function read(file){
+        const info=fs.statSync(file);
+        if(!info.isFile()||info.size>150000)throw Error('Use a regular file up to 150 kB.');
+        return fs.readFileSync(file,'utf8');
+      }
+      if(args[0]==='--compare'){
+        if(args.length<4||args.length>5)throw Error(usage);
+        const result=PinchSweep.compare(read(args[1]),read(args[2]),args[3],args[4]);
+        console.log(JSON.stringify(result,null,2));
+        if(result.reference.status!=='pass'||result.current.status!=='pass')process.exitCode=1;
+      }else if(args[0]==='--duties'){
         if(args.length!==4)throw Error(usage);
         const result=PinchSweep.duties(...args.slice(1));
         console.log(JSON.stringify(result,null,2));
@@ -126,9 +155,7 @@ if(typeof module!=='undefined'&&module.exports){
         const csv=args.at(-1)==='--csv';
         if(csv)args.pop();
         if(args.length<2||args.length>3||args[0].startsWith('--'))throw Error(usage);
-        const info=fs.statSync(args[0]);
-        if(!info.isFile()||info.size>150000)throw Error('Use a regular file up to 150 kB.');
-        const result=PinchSweep.audit(fs.readFileSync(args[0],'utf8'),args[1],args[2]);
+        const result=PinchSweep.audit(read(args[0]),args[1],args[2]);
         if(csv&&!result.profile)console.error('Duty mismatch. Run without --csv for residuals.');
         else process.stdout.write(csv?PinchSweep.csv(result):JSON.stringify(result,null,2)+'\n');
         if(result.status!=='pass')process.exitCode=1;

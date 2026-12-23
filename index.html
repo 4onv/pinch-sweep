@@ -83,6 +83,10 @@ textarea{width:100%;font:15px/1.5 Consolas,monospace;white-space:pre;resize:vert
 <div class="band"><b id="limitLabel"></b><div id="below"></div></div>
 <div class="band"><b>Cold hotter than hot</b><div id="cross"></div></div>
 </aside></div>
+<details id="comparison"><summary>Compare sampling grids</summary>
+<p>Pin a reference, then import a second profile for the same exchanger. Both use the current duty and target. Check that stream conditions match.</p>
+<div class="row"><button id="pin">Pin current profile</button><button id="endsOnly">Compare with endpoints only</button><button id="forget" hidden>Clear reference</button></div>
+<p id="difference" role="status"></p></details>
 <details id="grid" open><summary>Aligned profile and source rows</summary>
 <div class="scroll" tabindex="0" role="region" aria-label="Merged profile"><table><thead><tr><th>Q (kW)</th><th>Hot (°C)</th><th>Cold (°C)</th><th>ΔT (K)</th><th>Hot rows</th><th>Cold rows</th><th>Check</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p>Choose a duty to inspect that point. Q starts at the cold inlet. Two row numbers indicate interpolation. Amber shading marks a gap below target. Red marks a temperature cross. Values shown are rounded.</p></details>
@@ -186,14 +190,18 @@ function clear(){
     const a=$(id);if(a.href)URL.revokeObjectURL(a.href);
     a.removeAttribute('href');a.hidden=true;
   }
+  $('pin').disabled=$('endsOnly').disabled=$('forget').disabled=true;
   $('print').disabled=true;
 }
 function save(id,content,type){
   const a=$(id);a.href=URL.createObjectURL(new Blob([content],{type}));a.hidden=false;
 }
 function minimum(){inspect(report.profile.rows.findIndex(x=>x.qKW===report.profile.atKW))}
-function run(data,duty){
-  const next=PinchSweep.audit(data,duty,$('target').value);
+let reference=null;
+function run(data,duty,ref=reference){
+  const pair=ref&&PinchSweep.compare(ref.input,data,duty,$('target').value);
+  const next=pair?.current??PinchSweep.audit(data,duty,$('target').value);
+  reference=ref;
   raw=data;report=next;
   const p=report.profile;
   clear();$('warning').textContent='';$('duty').value=duty;
@@ -201,7 +209,18 @@ function run(data,duty){
   const source=norm===sample('one')?'Synthetic cross':norm===sample('two')?'Synthetic plateau':'Imported profile';
   $('origin').textContent=source+' · '+(p?'Both duties match '+fmt(report.balance.solvedKW)+' kW':'Check duty endpoints');
   $('balance').hidden=!!p;$('mainView').hidden=$('grid').hidden=!p;
-  save('json',JSON.stringify({source,input:data,...report},null,2),'application/json');
+  $('pin').disabled=$('endsOnly').disabled=!p;
+  $('forget').hidden=!reference;
+  const comparison=pair?{reference:{...ref,...pair.reference},comparable:pair.comparable,change:pair.change}:null;
+  const signed=x=>(x>0?'+':'')+fmt(x);
+  const describe=r=>r.status+' · '+fmt(r.profile.minGapK)+' K at '+fmt(r.profile.atKW)+' kW';
+  $('difference').textContent=!pair?'':!pair.comparable?
+    'No comparison. '+(!pair.reference.profile?'Reference duty mismatch. '+residual(pair.reference.balance):'Current duty mismatch.'):
+    ref.label+' ('+describe(pair.reference)+') → Current ('+describe(report)+'). '+
+    (pair.change.newCross?'New temperature cross. ':'')+'Minimum change '+signed(pair.change.minGapK)+
+    ' K. Location shift '+signed(pair.change.atKW)+' kW.';
+  save('json',JSON.stringify({source,input:data,...report,comparison},null,2),'application/json');
+  $('forget').disabled=false;
   $('print').disabled=false;
   if(!p){$('residual').textContent=residual(report.balance);return}
   save('csv',PinchSweep.csv(report),'text/csv');
@@ -229,6 +248,9 @@ function run(data,duty){
   });
   minimum();
 }
+$('pin').onclick=()=>run(raw,$('duty').value,{label:'Pinned profile',input:raw});
+$('endsOnly').onclick=()=>run(raw,$('duty').value,{label:'Endpoints only',input:PinchSweep.endpoints(raw)});
+$('forget').onclick=()=>run(raw,$('duty').value,null);
 $('chart').onclick=e=>inspect(nearest(e.clientX-$('chart').getBoundingClientRect().left));
 $('worst').onclick=minimum;$('mode').onchange=draw;
 $('settings').oninput=()=>{clear();$('warning').textContent='Apply changes to refresh the previous report.'};
